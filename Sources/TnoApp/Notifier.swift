@@ -10,6 +10,8 @@ struct NotificationSpec: Sendable {
     let subtitle: String?
     let sound: String?
     let groupID: String?
+    let activate: String?
+    let execute: String?
 }
 
 struct DeliveredItem: Sendable {
@@ -87,6 +89,10 @@ actor Notifier {
         if let groupID = spec.groupID {
             content.threadIdentifier = groupID
         }
+        var userInfo: [String: String] = [:]
+        if let activate = spec.activate { userInfo["activate"] = activate }
+        if let execute = spec.execute { userInfo["execute"] = execute }
+        if !userInfo.isEmpty { content.userInfo = userInfo }
 
         // Replace existing notification with the same group ID
         if let groupID = spec.groupID {
@@ -244,6 +250,8 @@ struct NotifierArgs {
     var group: String? = nil
     var remove: String? = nil
     var list: String? = nil
+    var activate: String? = nil
+    var execute: String? = nil
     var terminalAlert: Bool = false
     var terminalAlertColor: String = "red"
 
@@ -281,6 +289,12 @@ struct NotifierArgs {
             case "--list":
                 i += 1; guard i < args.count else { missing(arg) }
                 opts.list = args[i]
+            case "--activate":
+                i += 1; guard i < args.count else { missing(arg) }
+                opts.activate = args[i]
+            case "--execute":
+                i += 1; guard i < args.count else { missing(arg) }
+                opts.execute = args[i]
             case "--terminal-alert":
                 opts.terminalAlert = true
             case "--terminal-alert-color":
@@ -316,6 +330,10 @@ struct NotifierArgs {
 
         GROUPING
           --group <id>               Notifications with the same ID replace each other
+
+        ACTIONS (on click)
+          --activate <bundleID>      Activate the app with the given bundle ID when notification is clicked
+          --execute <command>        Run a shell command when notification is clicked
 
         OPERATIONS
           --remove <groupID|ALL>     Remove delivered notification(s)
@@ -420,7 +438,9 @@ enum MainFlow {
             title: options.title,
             subtitle: options.subtitle,
             sound: options.sound,
-            groupID: options.group
+            groupID: options.group,
+            activate: options.activate,
+            execute: options.execute
         )
 
         try await notifier.requestAuthorization()

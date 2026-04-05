@@ -12,6 +12,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         // Register self as delegate before any callbacks fire
         UNUserNotificationCenter.current().delegate = self
 
+        // If launched with no CLI args (e.g. from a notification click), wait for
+        // the didReceive callback instead of running MainFlow.
+        guard CommandLine.arguments.count > 1 else { return }
+
         // Start the main async flow
         Task { await MainFlow.run() }
     }
@@ -32,12 +36,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     }
 
     /// Called when the user interacts with a notification.
-    /// We do not handle click actions — just complete and exit.
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping @Sendable () -> Void
     ) {
+        let userInfo = response.notification.request.content.userInfo
+
+        if let command = userInfo["execute"] as? String {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/bin/sh")
+            process.arguments = ["-c", command]
+            do {
+                try process.run()
+                process.waitUntilExit()
+                if process.terminationStatus != 0 {
+                    fputs("tno: command exited with status \(process.terminationStatus)\n", stderr)
+                    completionHandler()
+                    exit(process.terminationStatus)
+                }
+            } catch {
+                fputs("tno: failed to execute command: \(error.localizedDescription)\n", stderr)
+                completionHandler()
+                exit(1)
+            }
+        }
+
+        if let bundleID = userInfo["activate"] as? String {
+            guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
+                fputs("tno: application not found for bundle ID: \(bundleID)\n", stderr)
+                completionHandler()
+                exit(1)
+            }
+            NSWorkspace.shared.openApplication(
+                at: url,
+                configuration: NSWorkspace.OpenConfiguration()
+            ) { _, error in
+                if let error = error {
+                    fputs("tno: failed to activate \(bundleID): \(error.localizedDescription)\n", stderr)
+                }
+                completionHandler()
+                exit(error == nil ? 0 : 1)
+            }
+            return
+        }
+
         completionHandler()
         exit(0)
     }

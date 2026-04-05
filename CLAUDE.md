@@ -52,6 +52,8 @@ Three Swift source files in `Sources/TnoApp/`:
 | `--subtitle <text>` | Subtitle |
 | `--sound <name>` | Sound name (e.g. `Glass`) or `default`. See `/System/Library/Sounds`. |
 | `--group <id>` | Notifications with the same ID replace each other |
+| `--activate <bundleID>` | Activate the specified app when notification is clicked |
+| `--execute <command>` | Run a shell command when notification is clicked |
 | `--remove <id\|ALL>` | Remove delivered notification(s) |
 | `--list <id\|ALL>` | List delivered notifications as JSON |
 | `--terminal-alert` | Flash the calling terminal window |
@@ -67,6 +69,7 @@ Three Swift source files in `Sources/TnoApp/`:
 - **Group IDs**: Notifications with the same group ID replace each other; `ALL` targets all notifications for remove/list
 - **Sound names**: Listed in `/System/Library/Sounds`; use `default` for the system default sound
 - **Terminal flash**: `--terminal-alert` uses terminal-specific escape sequences to briefly flash the terminal background
+- **Click actions**: `--activate` and `--execute` store action info in the notification's `userInfo`. When the user clicks the notification, macOS relaunches the app bundle (with no CLI args), and `AppDelegate.didReceive` performs the action
 - **JSON output**: `--list` outputs formatted JSON with ISO8601 timestamps
 - **Exit codes**: 0 for success, 1 for error
 
