@@ -2,20 +2,20 @@
 import PackageDescription
 
 let package = Package(
-    name: "terminal-notifier-next",
+    name: "tno",
     platforms: [.macOS(.v10_15)],
     products: [
-        .executable(name: "terminal-notifier-next", targets: ["TerminalNotifierApp"])
+        .executable(name: "tno", targets: ["TnoApp"])
     ],
     targets: [
         .executableTarget(
-            name: "TerminalNotifierApp",
-            path: "Sources/TerminalNotifierApp"
+            name: "TnoApp",
+            path: "Sources/TnoApp"
         ),
         .testTarget(
-            name: "TerminalNotifierTests",
-            dependencies: ["TerminalNotifierApp"],
-            path: "Tests/TerminalNotifierTests"
+            name: "TnoTests",
+            dependencies: ["TnoApp"],
+            path: "Tests/TnoTests"
         )
     ]
 )

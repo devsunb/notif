@@ -5,15 +5,15 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleExecutable</key>
-	<string>terminal-notifier-next</string>
+	<string>tno</string>
 	<key>CFBundleIconFile</key>
 	<string>Terminal</string>
 	<key>CFBundleIdentifier</key>
-	<string>io.github.terminal-notifier-next</string>
+	<string>io.github.tno</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Terminal Notifier Next</string>
+	<string>Tno</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -25,12 +25,12 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>
-	<string>Copyright © 2026 terminal-notifier contributors. All rights reserved.</string>
+	<string>Copyright © 2026 tno contributors. All rights reserved.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSUserNotificationAlertStyle</key>
 	<string>alert</string>
 	<key>NSUserNotificationsUsageDescription</key>
-	<string>terminal-notifier-next sends macOS User Notifications from the command line.</string>
+	<string>tno sends macOS User Notifications from the command line.</string>
 </dict>
 </plist>

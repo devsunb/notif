@@ -1,4 +1,4 @@
-# terminal-notifier-next
+# tno
 
 Send macOS User Notifications from the command line. Built for AI coding tools, CI pipelines, and shell scripts.
 
@@ -11,31 +11,31 @@ Requires macOS 10.15+. Packaged as a `.app` bundle because the notification API 
 ./scripts/build-bundle.sh
 
 # Move to Applications
-mv terminal-notifier-next.app /Applications/
+mv Tno.app /Applications/
 
 # Symlink the binary onto your PATH
 sudo ln -sf \
-  /Applications/terminal-notifier-next.app/Contents/MacOS/terminal-notifier-next \
-  /usr/local/bin/terminal-notifier-next
+  /Applications/Tno.app/Contents/MacOS/tno \
+  /usr/local/bin/tno
 
 # On Apple Silicon Macs using Homebrew's prefix:
-# sudo ln -sf ... /opt/homebrew/bin/terminal-notifier-next
+# sudo ln -sf ... /opt/homebrew/bin/tno
 
 # Verify
-terminal-notifier-next --version
+tno --version
 ```
 
-On first run, macOS will prompt for notification permission. Grant it in System Settings → Notifications → Terminal Notifier Next.
+On first run, macOS will prompt for notification permission. Grant it in System Settings > Notifications > Tno.
 
-To make notifications stay until dismissed: System Settings → Notifications → Terminal Notifier Next → Alert style → Alerts.
+To make notifications stay until dismissed: System Settings > Notifications > Tno > Alert style > Alerts.
 
 ## Usage
 
 ```
-terminal-notifier-next --message <text> [options]
-terminal-notifier-next --remove <groupID|ALL>
-terminal-notifier-next --list <groupID|ALL>
-echo "msg" | terminal-notifier-next [options]
+tno --message <text> [options]
+tno --remove <groupID|ALL>
+tno --list <groupID|ALL>
+echo "msg" | tno [options]
 ```
 
 ### Options
@@ -56,28 +56,28 @@ echo "msg" | terminal-notifier-next [options]
 
 ### Exit codes
 
-- `0` — success
-- `1` — error (missing args, permission denied, delivery failed)
+- `0` -- success
+- `1` -- error (missing args, permission denied, delivery failed)
 
 ## Examples
 
 ```bash
 # Basic notification
-terminal-notifier-next --message "Build done" --title "CI" --sound default
+tno --message "Build done" --title "CI" --sound default
 
 # Pipe output directly
-make build 2>&1 | tail -1 | terminal-notifier-next --title "Make"
+make build 2>&1 | tail -1 | tno --title "Make"
 
 # Group notifications so only the latest shows
-terminal-notifier-next --group myapp --message "Step 1 complete"
-terminal-notifier-next --group myapp --message "Step 2 complete"  # replaces step 1
+tno --group myapp --message "Step 1 complete"
+tno --group myapp --message "Step 2 complete"  # replaces step 1
 
 # Flash the terminal window when a long job finishes
-sleep 60 && terminal-notifier-next --message "Done" --terminal-alert
+sleep 60 && tno --message "Done" --terminal-alert
 
 # List and remove notifications
-terminal-notifier-next --list ALL
-terminal-notifier-next --remove ALL
+tno --list ALL
+tno --remove ALL
 ```
 
 ## Building from source
@@ -85,8 +85,8 @@ terminal-notifier-next --remove ALL
 Requires Xcode Command Line Tools.
 
 ```bash
-git clone https://github.com/cspenn/terminal-notifier-next
-cd terminal-notifier-next
+git clone https://github.com/cspenn/tno
+cd tno
 
 # Build and bundle (release)
 ./scripts/build-bundle.sh
@@ -101,6 +101,6 @@ The release binary is ~160KB with no external dependencies.
 
 MIT. See [LICENSE.md](LICENSE.md).
 
-Copyright © 2012–2026 terminal-notifier contributors.
+Copyright (c) 2012-2026 tno contributors.
 
 `Terminal.icns` is a custom icon generated from `icon-source.svg`.

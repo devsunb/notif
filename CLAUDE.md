@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-terminal-notifier-next is a macOS command-line tool to send User Notifications. It is a pure Swift rewrite (v3) of the original terminal-notifier. It is packaged as a macOS `.app` bundle because `UNUserNotificationCenter` requires one.
+tno is a macOS command-line tool to send User Notifications. It is a pure Swift rewrite (v3) of the original terminal-notifier. It is packaged as a macOS `.app` bundle because `UNUserNotificationCenter` requires one.
 
 The project uses Swift Package Manager (SPM) with no external dependencies. The release binary is ~160KB.
 
@@ -21,27 +21,27 @@ swift build -c release
 ./scripts/build-bundle.sh
 
 # Test the built app
-./terminal-notifier-next.app/Contents/MacOS/terminal-notifier-next --message "Hello" --title "Test"
+./Tno.app/Contents/MacOS/tno --message "Hello" --title "Test"
 ```
 
 The build script (`scripts/build-bundle.sh`) runs `swift build -c release`, creates the `.app` bundle structure, copies `Resources/Info.plist` and `Terminal.icns`, and ad-hoc signs the bundle. Set `SIGN_IDENTITY` to use a real certificate.
 
 ## Architecture
 
-Three Swift source files in `Sources/TerminalNotifierApp/`:
+Three Swift source files in `Sources/TnoApp/`:
 
-- **`main.swift`** — Entry point. Creates `NSApplication` and `AppDelegate`, then calls `app.run()`. Uses `main.swift` (not `@main`) so the delegate can be set before the run loop starts.
+- **`main.swift`** -- Entry point. Creates `NSApplication` and `AppDelegate`, then calls `app.run()`. Uses `main.swift` (not `@main`) so the delegate can be set before the run loop starts.
 
-- **`AppDelegate.swift`** — `NSApplicationDelegate` + `UNUserNotificationCenterDelegate`. Hides the app from the Dock (`.accessory` activation policy), registers itself as the notification center delegate, and launches `MainFlow.run()` in a `Task`.
+- **`AppDelegate.swift`** -- `NSApplicationDelegate` + `UNUserNotificationCenterDelegate`. Hides the app from the Dock (`.accessory` activation policy), registers itself as the notification center delegate, and launches `MainFlow.run()` in a `Task`. Also handles notification click actions (`--activate`, `--execute`) via `didReceive` -- when launched with no CLI args (i.e. from a notification click), skips MainFlow and waits for the delegate callback.
 
-- **`Notifier.swift`** — All business logic (482 lines), containing:
-  - **`NotificationSpec`** / **`DeliveredItem`** — Sendable model structs
-  - **`NotifierError`** — Error enum with `LocalizedError` conformance
-  - **`Notifier` actor** — Core notification engine using `UNUserNotificationCenter`. Handles authorization, delivery (with group deduplication), removal, and listing.
-  - **`TerminalEmulator`** — Detects iTerm2, Warp, Kitty, WezTerm from environment variables
-  - **`TerminalAlert`** — Flashes the terminal window using emulator-specific escape sequences (OSC-6 for iTerm2, OSC-9 for Warp/WezTerm, OSC-99 for Kitty, ANSI reverse video fallback)
-  - **`NotifierArgs`** — Manual CLI argument parser (no external arg-parsing dependency)
-  - **`MainFlow`** — Async entry point that reads stdin (piped input), parses args, and dispatches to deliver/remove/list
+- **`Notifier.swift`** -- All business logic, containing:
+  - **`NotificationSpec`** / **`DeliveredItem`** -- Sendable model structs
+  - **`NotifierError`** -- Error enum with `LocalizedError` conformance
+  - **`Notifier` actor** -- Core notification engine using `UNUserNotificationCenter`. Handles authorization, delivery (with group deduplication), removal, and listing.
+  - **`TerminalEmulator`** -- Detects iTerm2, Warp, Kitty, WezTerm from environment variables
+  - **`TerminalAlert`** -- Flashes the terminal window using emulator-specific escape sequences (OSC-6 for iTerm2, OSC-9 for Warp/WezTerm, OSC-99 for Kitty, ANSI reverse video fallback)
+  - **`NotifierArgs`** -- Manual CLI argument parser (no external arg-parsing dependency)
+  - **`MainFlow`** -- Async entry point that reads stdin (piped input), parses args, and dispatches to deliver/remove/list
 
 ## CLI Flags
 
@@ -74,7 +74,7 @@ Three Swift source files in `Sources/TerminalNotifierApp/`:
 
 - macOS 10.15+ required (uses `UNUserNotificationCenter`)
 - Swift 5.9+ / Swift Package Manager
-- Must be distributed as an `.app` bundle — `UNUserNotificationCenter` requires a running app with a bundle identifier
+- Must be distributed as an `.app` bundle -- `UNUserNotificationCenter` requires a running app with a bundle identifier
 - Version is read from `Resources/Info.plist` (`CFBundleShortVersionString`), currently 3.0.0
 - First run requires granting notification permission interactively
 - No external dependencies
@@ -82,14 +82,11 @@ Three Swift source files in `Sources/TerminalNotifierApp/`:
 ## Project Structure
 
 ```
-Sources/TerminalNotifierApp/   # Swift source (3 files)
-Resources/                     # Info.plist, entitlements
+Sources/TnoApp/                # Swift source (3 files)
+Resources/                     # Info.plist
 scripts/                       # build-bundle.sh
-Tests/TerminalNotifierTests/   # Test directory (currently empty)
+Tests/TnoTests/                # Test directory (currently empty)
 docs/                          # Documentation
 archive/                       # Archived original Obj-C and Ruby code
 Package.swift                  # SPM manifest
 ```
-
-# currentDate
-Today's date is 2026-02-20.

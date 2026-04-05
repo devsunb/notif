@@ -1,9 +1,9 @@
 # Project Orientation
 
 ## Folder Structure
-- /Sources/ - Swift source code (TerminalNotifierApp)
-- /Tests/ - Test files (TerminalNotifierTests)
-- /Resources/ - App resources (Info.plist, entitlements)
+- /Sources/ - Swift source code (TnoApp)
+- /Tests/ - Test files (TnoTests)
+- /Resources/ - App resources (Info.plist)
 - /scripts/ - Build automation (build-bundle.sh)
 - /docs/ - Documentation and reference materials
 - /archive/ - Archived original Objective-C and Ruby code

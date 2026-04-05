@@ -215,8 +215,8 @@ enum TerminalAlert {
     }
 
     private static func emitOSC99(title: String, body: String) {
-        print("\u{1B}]99;i=terminal-notifier-next:p=title;\(title)\u{1B}\\", terminator: "")
-        print("\u{1B}]99;i=terminal-notifier-next:p=body;\(body)\u{1B}\\", terminator: "")
+        print("\u{1B}]99;i=tno:p=title;\(title)\u{1B}\\", terminator: "")
+        print("\u{1B}]99;i=tno:p=body;\(body)\u{1B}\\", terminator: "")
         fflush(stdout)
     }
 
@@ -287,7 +287,7 @@ struct NotifierArgs {
                 i += 1; guard i < args.count else { missing(arg) }
                 opts.terminalAlertColor = args[i]
             default:
-                fputs("terminal-notifier-next: unknown option '\(arg)'\n", stderr)
+                fputs("tno: unknown option '\(arg)'\n", stderr)
                 fputs("Run with --help for usage.\n", stderr)
                 exit(1)
             }
@@ -299,14 +299,14 @@ struct NotifierArgs {
     static func printHelp() {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "3.0.0"
         print("""
-        terminal-notifier-next \(v)
+        tno \(v)
         Send macOS User Notifications from the command line.
 
         USAGE
-          terminal-notifier-next --message <text> [options]
-          terminal-notifier-next --remove <groupID|ALL>
-          terminal-notifier-next --list <groupID|ALL>
-          echo "msg" | terminal-notifier-next [options]
+          tno --message <text> [options]
+          tno --remove <groupID|ALL>
+          tno --list <groupID|ALL>
+          echo "msg" | tno [options]
 
         CONTENT
           --message <text>           The notification body (required unless piped, --remove, or --list)
@@ -334,16 +334,16 @@ struct NotifierArgs {
           1   Error (missing args, permission denied, delivery failed)
 
         EXAMPLES
-          terminal-notifier-next --message "Build done" --title "CI" --sound default
-          terminal-notifier-next --group myapp --message "Task complete"
-          terminal-notifier-next --remove ALL
-          terminal-notifier-next --list ALL
-          echo "Done" | terminal-notifier-next --title "Pipeline"
+          tno --message "Build done" --title "CI" --sound default
+          tno --group myapp --message "Task complete"
+          tno --remove ALL
+          tno --list ALL
+          echo "Done" | tno --title "Pipeline"
         """)
     }
 
     private static func missing(_ flag: String) -> Never {
-        fputs("terminal-notifier-next: \(flag) requires a value\n", stderr)
+        fputs("tno: \(flag) requires a value\n", stderr)
         exit(1)
     }
 }
@@ -379,10 +379,10 @@ enum MainFlow {
         do {
             try await execute(options: options)
         } catch let error as NotifierError {
-            fputs("terminal-notifier-next: \(error.localizedDescription)\n", stderr)
+            fputs("tno: \(error.localizedDescription)\n", stderr)
             exit(1)
         } catch {
-            fputs("terminal-notifier-next: \(error.localizedDescription)\n", stderr)
+            fputs("tno: \(error.localizedDescription)\n", stderr)
             exit(1)
         }
     }
