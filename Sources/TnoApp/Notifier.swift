@@ -473,7 +473,7 @@ enum MainFlow {
             jsonItems.append(dict)
         }
 
-        if let data = try? JSONSerialization.data(withJSONObject: jsonItems, options: [.prettyPrinted]),
+        if let data = try? JSONSerialization.data(withJSONObject: jsonItems, options: [.prettyPrinted, .sortedKeys]),
            let json = String(data: data, encoding: .utf8) {
             print(json)
         } else {
