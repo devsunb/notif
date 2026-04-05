@@ -105,9 +105,8 @@ actor Notifier {
             }
         }
 
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 0.1, repeats: false)
         let identifier = spec.groupID ?? UUID().uuidString
-        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
+        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
 
         do {
             try await center.add(request)
@@ -115,8 +114,14 @@ actor Notifier {
             throw NotifierError.deliveryFailed(error.localizedDescription)
         }
 
-        // Wait for delivery — UNUserNotificationCenter has no didDeliver callback
-        try? await Task.sleep(nanoseconds: 900_000_000)
+        // Poll until the notification appears in delivered list (or timeout after 3s)
+        for _ in 0..<30 {
+            try? await Task.sleep(nanoseconds: 100_000_000)
+            let delivered = await center.deliveredNotifications()
+            if delivered.contains(where: { $0.request.identifier == identifier }) {
+                return
+            }
+        }
     }
 
     func remove(groupID: String) async {
