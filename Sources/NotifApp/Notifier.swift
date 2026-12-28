@@ -1,5 +1,7 @@
 import AppKit
 import Darwin
+import Intents
+import Security
 import UserNotifications
 
 // MARK: - Models
@@ -13,6 +15,7 @@ struct NotificationSpec: Sendable {
     let activate: String?
     let execute: String?
     let image: String?
+    let icon: String?
 }
 
 struct DeliveredItem: Sendable {
@@ -31,6 +34,7 @@ enum NotifierError: Error, Sendable {
     case permissionNotDetermined
     case deliveryFailed(String)
     case badImage(String)
+    case iconNotAllowed
 }
 
 extension NotifierError: LocalizedError {
@@ -44,6 +48,8 @@ extension NotifierError: LocalizedError {
             return "Notification delivery failed: \(reason)"
         case .badImage(let path):
             return "Could not read an image from \(path)"
+        case .iconNotAllowed:
+            return "--icon needs a build signed with a provisioning profile for Communication Notifications"
         }
     }
 }
@@ -96,6 +102,11 @@ actor Notifier {
         var userInfo: [String: String] = [:]
         if let activate = spec.activate { userInfo["activate"] = activate }
         if let execute = spec.execute { userInfo["execute"] = execute }
+        if spec.icon != nil, let subtitle = spec.subtitle, !subtitle.isEmpty {
+            // macOS doesn't show the subtitle of a message, so it goes on a line of its own
+            content.body = subtitle + "\n" + spec.message
+            userInfo["message"] = spec.message
+        }
         if !userInfo.isEmpty { content.userInfo = userInfo }
 
         if let image = spec.image {
@@ -116,7 +127,12 @@ actor Notifier {
         }
 
         let identifier = spec.groupID ?? UUID().uuidString
-        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
+        var delivered: UNNotificationContent = content
+        if let icon = spec.icon {
+            delivered = try NotificationIcon.apply(icon, to: content, conversation: identifier)
+        }
+        let request = UNNotificationRequest(
+            identifier: identifier, content: delivered, trigger: nil)
 
         do {
             try await center.add(request)
@@ -174,7 +190,7 @@ actor Notifier {
                 groupID: c.threadIdentifier.isEmpty ? nil : c.threadIdentifier,
                 title: c.title.isEmpty ? nil : c.title,
                 subtitle: c.subtitle.isEmpty ? nil : c.subtitle,
-                message: c.body.isEmpty ? nil : c.body,
+                message: c.userInfo["message"] as? String ?? (c.body.isEmpty ? nil : c.body),
                 deliveredAt: notification.date
             )
         }
@@ -220,6 +236,37 @@ enum NotificationImage {
             .appendingPathComponent("notif-\(UUID().uuidString).png")
         try png.write(to: file)
         return file
+    }
+}
+
+// MARK: - Icon
+
+/// Shows an image in place of the app's icon, by making the notification a message from a sender
+/// with that image. macOS puts the app's icon on its corner.
+enum NotificationIcon {
+
+    /// Without the entitlement macOS quietly shows the app's icon and drops the subtitle.
+    static var allowed: Bool {
+        guard let task = SecTaskCreateFromSelf(nil) else { return false }
+        let key = "com.apple.developer.usernotifications.communication" as CFString
+        return SecTaskCopyValueForEntitlement(task, key, nil) as? Bool ?? false
+    }
+
+    static func apply(
+        _ path: String, to content: UNNotificationContent, conversation: String
+    ) throws -> UNNotificationContent {
+        guard allowed else { throw NotifierError.iconNotAllowed }
+        let file = try NotificationImage.writePNG(from: path)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let sender = INPerson(
+            personHandle: INPersonHandle(value: path, type: .unknown), nameComponents: nil,
+            displayName: content.title, image: INImage(imageData: try Data(contentsOf: file)),
+            contactIdentifier: nil, customIdentifier: nil)
+        let intent = INSendMessageIntent(
+            recipients: nil, outgoingMessageType: .outgoingMessageText, content: content.body,
+            speakableGroupName: nil, conversationIdentifier: conversation, serviceName: nil,
+            sender: sender, attachments: nil)
+        return try content.updating(from: intent)
     }
 }
 
@@ -318,6 +365,7 @@ struct NotifierArgs {
     var activate: String? = nil
     var execute: String? = nil
     var image: String? = nil
+    var icon: String? = nil
     var terminalAlert: Bool = false
     var terminalAlertColor: String = "red"
     var time: Bool = false
@@ -365,6 +413,9 @@ struct NotifierArgs {
             case "--execute":
                 i += 1; guard i < args.count else { missing(arg) }
                 opts.execute = args[i]
+            case "--icon":
+                i += 1; guard i < args.count else { missing(arg) }
+                opts.icon = args[i]
             case "--image":
                 i += 1; guard i < args.count else { missing(arg) }
                 opts.image = args[i]
@@ -411,6 +462,7 @@ struct NotifierArgs {
           --title <text>             Title (default: the command's name, or Terminal)
           --subtitle <text>          Subtitle
           --sound <name>             Sound name (e.g., Glass) or 'default'. See /System/Library/Sounds.
+          --icon <path>              Image shown on the left in place of the app's icon, like --image
           --image <path>             Image shown on the right: an image file (SVG too) or an .app for its icon
 
         COMMAND
@@ -550,7 +602,8 @@ enum MainFlow {
             groupID: options.group,
             activate: options.activate,
             execute: options.execute,
-            image: options.image
+            image: options.image,
+            icon: options.icon
         )
 
         try await notifier.requestAuthorization()

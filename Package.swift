@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "notif",
-    platforms: [.macOS(.v10_15)],
+    platforms: [.macOS(.v12)],
     products: [
         .executable(name: "notif", targets: ["NotifApp"])
     ],

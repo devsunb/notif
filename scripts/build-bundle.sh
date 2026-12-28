@@ -59,6 +59,24 @@ SIGN_FLAGS=()
 if [ "$SIGN_IDENTITY" != "-" ]; then
     SIGN_FLAGS=(--options runtime)
 fi
+
+# --icon needs the Communication Notifications entitlement. macOS doesn't launch an app that claims it
+# without a provisioning profile that grants it, so both go in together.
+if [ -n "${PROVISIONING_PROFILE:-}" ]; then
+    WORK="$(mktemp -d)"
+    trap 'rm -r "$WORK"' EXIT
+    security cms -D -i "$PROVISIONING_PROFILE" > "$WORK/profile.plist"
+    plutil -create xml1 "$WORK/entitlements.plist"
+    for key in com.apple.application-identifier com.apple.developer.team-identifier \
+               com.apple.developer.usernotifications.communication; do
+        value="$(/usr/libexec/PlistBuddy -c "Print :Entitlements:$key" "$WORK/profile.plist")"
+        type=string
+        [ "$value" = true ] && type=bool
+        /usr/libexec/PlistBuddy -c "Add :$key $type $value" "$WORK/entitlements.plist" > /dev/null
+    done
+    cp "$PROVISIONING_PROFILE" "$APP_BUNDLE/Contents/embedded.provisionprofile"
+    SIGN_FLAGS+=(--entitlements "$WORK/entitlements.plist")
+fi
 codesign --force \
          ${SIGN_FLAGS[@]+"${SIGN_FLAGS[@]}"} \
          --sign "$SIGN_IDENTITY" \

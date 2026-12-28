@@ -1,4 +1,5 @@
 import AppKit
+import UserNotifications
 import XCTest
 @testable import NotifApp
 
@@ -95,6 +96,13 @@ final class NotifTests: XCTestCase {
         XCTAssertNil(plain.message)
         XCTAssertEqual(plain.command, ["make", "--message", "x"])
         XCTAssertEqual(NotifierArgs.parse(["--title", "t", "--", "-odd"]).command, ["-odd"])
+    }
+
+    func testIconNeedsASignedBuild() {
+        XCTAssertFalse(NotificationIcon.allowed)
+        XCTAssertThrowsError(try NotificationIcon.apply(
+            "/System/Applications/Utilities/Terminal.app", to: UNNotificationContent(),
+            conversation: "c"))
     }
 
     func testArguments() {

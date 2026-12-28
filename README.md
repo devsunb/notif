@@ -2,7 +2,7 @@
 
 Send macOS User Notifications from the command line. Built for AI coding tools, CI pipelines, and shell scripts.
 
-Requires macOS 10.15+. Packaged as a `.app` bundle because the notification API requires one.
+Requires macOS 12+. Packaged as a `.app` bundle because the notification API requires one.
 
 ## Installation
 
@@ -48,6 +48,7 @@ notif [options] [--] <command> [arguments]
 | `--time` | Add how long the command took |
 | `--subtitle <text>` | Subtitle |
 | `--sound <name>` | Sound name (e.g. `Glass`) or `default`. See `/System/Library/Sounds`. |
+| `--icon <path>` | Image shown on the left in place of the app's icon, which moves to its corner. Takes what `--image` takes. The subtitle becomes the first line of the message. |
 | `--image <path>` | Image shown on the right: an image file (SVG too) or an `.app` for its icon |
 | `--group <id>` | Notifications with the same ID replace each other |
 | `--remove <id\|ALL>` | Remove delivered notification(s) |
@@ -105,6 +106,14 @@ cd tno
 
 # Or build the binary directly
 swift build -c release
+```
+
+`--icon` needs a build signed with a Developer ID and a provisioning profile that grants Communication Notifications:
+
+```bash
+SIGN_IDENTITY="Developer ID Application: ..." \
+PROVISIONING_PROFILE=path/to/profile.provisionprofile \
+./scripts/build-bundle.sh
 ```
 
 The release binary is ~160KB with no external dependencies.

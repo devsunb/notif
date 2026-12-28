@@ -13,6 +13,9 @@ Package.resolved
 # App bundles (build output)
 *.app
 
+# Signing
+*.provisionprofile
+
 # vim swapfiles
 .*.sw?
 

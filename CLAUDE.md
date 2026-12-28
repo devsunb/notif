@@ -68,6 +68,7 @@ Four Swift source files in `Sources/NotifApp/`:
 
 - **Three modes**: Deliver (default), Remove (`--remove`), List (`--list`)
 - **Notification delivery**: The Notifier actor delivers at once, then polls the delivered list until the notification is there; after 3 seconds without it, it fails with exit code 1
+- **Icons**: `--icon` makes the notification a message (`INSendMessageIntent`) whose sender has that image. It fails in a build without the Communication Notifications entitlement, where macOS would quietly show the app's icon
 - **Images**: `--image` is drawn into a PNG in the temporary directory, because attachments take neither SVG nor icns and the system moves the attached file
 - **Piped input**: If stdin is a pipe or a file and no `--message`/`--remove`/`--list`/command is given, all of it is read as the message body
 - **Group IDs**: Notifications with the same group ID replace each other; `ALL` targets all notifications for remove/list
@@ -79,7 +80,7 @@ Four Swift source files in `Sources/NotifApp/`:
 
 ## Important Constraints
 
-- macOS 10.15+ required (uses `UNUserNotificationCenter`)
+- macOS 12+ required (uses `UNUserNotificationCenter`)
 - Swift 5.9+ / Swift Package Manager
 - Must be distributed as an `.app` bundle -- `UNUserNotificationCenter` requires a running app with a bundle identifier
 - Version is read from `Resources/Info.plist` (`CFBundleShortVersionString`), currently 3.0.0
