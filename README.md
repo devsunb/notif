@@ -46,6 +46,7 @@ echo "msg" | tno [options]
 | `--title <text>` | Title (default: Terminal) |
 | `--subtitle <text>` | Subtitle |
 | `--sound <name>` | Sound name (e.g. `Glass`) or `default`. See `/System/Library/Sounds`. |
+| `--image <path>` | Image shown on the right: an image file (SVG too) or an `.app` for its icon |
 | `--group <id>` | Notifications with the same ID replace each other |
 | `--remove <id\|ALL>` | Remove delivered notification(s) |
 | `--list <id\|ALL>` | List delivered notifications as JSON |
@@ -57,7 +58,7 @@ echo "msg" | tno [options]
 ### Exit codes
 
 - `0` -- success
-- `1` -- error (missing args, permission denied, delivery failed)
+- `1` -- error (missing args, permission denied, unreadable image, or the notification did not reach Notification Center in 3 seconds)
 
 ## Examples
 

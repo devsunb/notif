@@ -55,7 +55,12 @@ fi
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 
 echo "▶ Signing with identity: $SIGN_IDENTITY"
+SIGN_FLAGS=()
+if [ "$SIGN_IDENTITY" != "-" ]; then
+    SIGN_FLAGS=(--options runtime)
+fi
 codesign --force \
+         ${SIGN_FLAGS[@]+"${SIGN_FLAGS[@]}"} \
          --sign "$SIGN_IDENTITY" \
          "$APP_BUNDLE"
 

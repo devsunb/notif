@@ -1,5 +1,5 @@
+import AppKit
 import Darwin
-import Foundation
 import UserNotifications
 
 // MARK: - Models
@@ -12,6 +12,7 @@ struct NotificationSpec: Sendable {
     let groupID: String?
     let activate: String?
     let execute: String?
+    let image: String?
 }
 
 struct DeliveredItem: Sendable {
@@ -29,6 +30,7 @@ enum NotifierError: Error, Sendable {
     case permissionDenied
     case permissionNotDetermined
     case deliveryFailed(String)
+    case badImage(String)
 }
 
 extension NotifierError: LocalizedError {
@@ -40,6 +42,8 @@ extension NotifierError: LocalizedError {
             return "Notification permission not granted. Run once interactively to grant access."
         case .deliveryFailed(let reason):
             return "Notification delivery failed: \(reason)"
+        case .badImage(let path):
+            return "Could not read an image from \(path)"
         }
     }
 }
@@ -94,6 +98,12 @@ actor Notifier {
         if let execute = spec.execute { userInfo["execute"] = execute }
         if !userInfo.isEmpty { content.userInfo = userInfo }
 
+        if let image = spec.image {
+            // The system moves the attached file into its own store, so it gets a file made for it
+            let file = try NotificationImage.writePNG(from: image)
+            content.attachments = [try UNNotificationAttachment(identifier: "image", url: file)]
+        }
+
         // Replace existing notification with the same group ID
         if let groupID = spec.groupID {
             let existing = await center.deliveredNotifications()
@@ -114,14 +124,22 @@ actor Notifier {
             throw NotifierError.deliveryFailed(error.localizedDescription)
         }
 
-        // Poll until the notification appears in delivered list (or timeout after 3s)
-        for _ in 0..<30 {
-            try? await Task.sleep(nanoseconds: 100_000_000)
-            let delivered = await center.deliveredNotifications()
-            if delivered.contains(where: { $0.request.identifier == identifier }) {
-                return
-            }
+        let arrived = await Self.poll(times: 60, every: 0.05) { [center] in
+            await center.deliveredNotifications().contains { $0.request.identifier == identifier }
         }
+        if !arrived {
+            throw NotifierError.deliveryFailed("it did not reach Notification Center in 3 seconds")
+        }
+    }
+
+    static func poll(
+        times: Int, every seconds: Double, until done: @Sendable () async -> Bool
+    ) async -> Bool {
+        for _ in 0..<times {
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            if await done() { return true }
+        }
+        return false
     }
 
     func remove(groupID: String) async {
@@ -160,6 +178,48 @@ actor Notifier {
                 deliveredAt: notification.date
             )
         }
+    }
+}
+
+// MARK: - Image
+
+enum NotificationImage {
+
+    static let side = 256
+
+    /// Draws any image AppKit can read (SVG and icns too), or the icon of an app bundle, into a
+    /// square PNG, since notification attachments take neither SVG nor icns.
+    static func writePNG(from path: String) throws -> URL {
+        let path = (path as NSString).expandingTildeInPath
+        guard FileManager.default.fileExists(atPath: path) else {
+            throw NotifierError.badImage(path)
+        }
+        let image = path.hasSuffix(".app")
+            ? NSWorkspace.shared.icon(forFile: path)
+            : NSImage(contentsOfFile: path)
+        guard let image, image.isValid, image.size.width > 0, image.size.height > 0,
+              let bitmap = NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: side, pixelsHigh: side, bitsPerSample: 8,
+                samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
+        else { throw NotifierError.badImage(path) }
+
+        let scale = CGFloat(side) / max(image.size.width, image.size.height)
+        let size = NSSize(width: image.size.width * scale, height: image.size.height * scale)
+        let origin = NSPoint(
+            x: (CGFloat(side) - size.width) / 2, y: (CGFloat(side) - size.height) / 2)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+        image.draw(in: NSRect(origin: origin, size: size))
+        NSGraphicsContext.restoreGraphicsState()
+
+        guard let png = bitmap.representation(using: .png, properties: [:]) else {
+            throw NotifierError.badImage(path)
+        }
+        let file = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tno-\(UUID().uuidString).png")
+        try png.write(to: file)
+        return file
     }
 }
 
@@ -257,6 +317,7 @@ struct NotifierArgs {
     var list: String? = nil
     var activate: String? = nil
     var execute: String? = nil
+    var image: String? = nil
     var terminalAlert: Bool = false
     var terminalAlertColor: String = "red"
 
@@ -300,6 +361,9 @@ struct NotifierArgs {
             case "--execute":
                 i += 1; guard i < args.count else { missing(arg) }
                 opts.execute = args[i]
+            case "--image":
+                i += 1; guard i < args.count else { missing(arg) }
+                opts.image = args[i]
             case "--terminal-alert":
                 opts.terminalAlert = true
             case "--terminal-alert-color":
@@ -332,6 +396,7 @@ struct NotifierArgs {
           --title <text>             Title (default: Terminal)
           --subtitle <text>          Subtitle
           --sound <name>             Sound name (e.g., Glass) or 'default'. See /System/Library/Sounds.
+          --image <path>             Image shown on the right: an image file (SVG too) or an .app for its icon
 
         GROUPING
           --group <id>               Notifications with the same ID replace each other
@@ -445,7 +510,8 @@ enum MainFlow {
             sound: options.sound,
             groupID: options.group,
             activate: options.activate,
-            execute: options.execute
+            execute: options.execute,
+            image: options.image
         )
 
         try await notifier.requestAuthorization()

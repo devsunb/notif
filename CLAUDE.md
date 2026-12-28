@@ -51,6 +51,7 @@ Three Swift source files in `Sources/TnoApp/`:
 | `--title <text>` | Title (default: Terminal) |
 | `--subtitle <text>` | Subtitle |
 | `--sound <name>` | Sound name (e.g. `Glass`) or `default`. See `/System/Library/Sounds`. |
+| `--image <path>` | Image shown on the right: an image file (SVG too) or an `.app` for its icon |
 | `--group <id>` | Notifications with the same ID replace each other |
 | `--activate <bundleID>` | Activate the specified app when notification is clicked |
 | `--execute <command>` | Run a shell command when notification is clicked |
@@ -64,7 +65,8 @@ Three Swift source files in `Sources/TnoApp/`:
 ## Key Behaviors
 
 - **Three modes**: Deliver (default), Remove (`--remove`), List (`--list`)
-- **Notification delivery**: The Notifier actor schedules via `UNTimeIntervalNotificationTrigger` with a 0.1s delay, then sleeps 900ms to allow delivery before exiting
+- **Notification delivery**: The Notifier actor delivers at once, then polls the delivered list until the notification is there; after 3 seconds without it, it fails with exit code 1
+- **Images**: `--image` is drawn into a PNG in the temporary directory, because attachments take neither SVG nor icns and the system moves the attached file
 - **Piped input**: If stdin is not a TTY and no `--message`/`--remove`/`--list` is given, stdin is read as the message body using `poll()` with zero timeout to avoid blocking
 - **Group IDs**: Notifications with the same group ID replace each other; `ALL` targets all notifications for remove/list
 - **Sound names**: Listed in `/System/Library/Sounds`; use `default` for the system default sound
@@ -88,7 +90,7 @@ Three Swift source files in `Sources/TnoApp/`:
 Sources/TnoApp/                # Swift source (3 files)
 Resources/                     # Info.plist
 scripts/                       # build-bundle.sh
-Tests/TnoTests/                # Test directory (currently empty)
+Tests/TnoTests/                # Unit tests (swift test)
 docs/                          # Documentation
 archive/                       # Archived original Obj-C and Ruby code
 Package.swift                  # SPM manifest
