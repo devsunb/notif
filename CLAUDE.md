@@ -83,7 +83,7 @@ Four Swift source files in `Sources/NotifApp/`:
 - macOS 12+ required (uses `UNUserNotificationCenter`)
 - Swift 5.9+ / Swift Package Manager
 - Must be distributed as an `.app` bundle -- `UNUserNotificationCenter` requires a running app with a bundle identifier
-- Version is read from `Resources/Info.plist` (`CFBundleShortVersionString`), currently 3.0.0
+- Version is read from `Resources/Info.plist` (`CFBundleShortVersionString`), currently 0.1.0; `scripts/release.sh` sets it
 - First run requires granting notification permission interactively
 - No external dependencies
 
@@ -92,9 +92,7 @@ Four Swift source files in `Sources/NotifApp/`:
 ```
 Sources/NotifApp/                # Swift source (4 files)
 Resources/                     # Info.plist
-scripts/                       # build-bundle.sh
+scripts/                       # build-bundle.sh, install.sh, release.sh and the Homebrew cask
 Tests/NotifTests/                # Unit tests (swift test)
-docs/                          # Documentation
-archive/                       # Archived original Obj-C and Ruby code
 Package.swift                  # SPM manifest
 ```

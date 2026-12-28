@@ -19,8 +19,5 @@ Package.resolved
 # vim swapfiles
 .*.sw?
 
-# Archived legacy code (kept locally, not in repo)
-archive/
-
-# Worktrees
-.worktrees/
+# Release output
+build/
