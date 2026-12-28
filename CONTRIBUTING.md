@@ -5,7 +5,7 @@ Contributions are welcome. Please follow these guidelines when submitting a pull
 ## Getting started
 
 * You need a [GitHub account](https://github.com/signup)
-* Check [existing issues](https://github.com/cspenn/tno/issues) before opening a new one
+* Check [existing issues](https://github.com/devsunb/tno/issues) before opening a new one
   * For bugs, describe the issue and include steps to reproduce it
   * Mention the earliest version affected
 * Fork the repository if you want to submit a fix

@@ -1,4 +1,4 @@
-# tno
+# notif
 
 Send macOS User Notifications from the command line. Built for AI coding tools, CI pipelines, and shell scripts.
 
@@ -11,31 +11,31 @@ Requires macOS 10.15+. Packaged as a `.app` bundle because the notification API 
 ./scripts/build-bundle.sh
 
 # Move to Applications
-mv Tno.app /Applications/
+mv Notif.app /Applications/
 
 # Symlink the binary onto your PATH
 sudo ln -sf \
-  /Applications/Tno.app/Contents/MacOS/tno \
-  /usr/local/bin/tno
+  /Applications/Notif.app/Contents/MacOS/notif \
+  /usr/local/bin/notif
 
 # On Apple Silicon Macs using Homebrew's prefix:
-# sudo ln -sf ... /opt/homebrew/bin/tno
+# sudo ln -sf ... /opt/homebrew/bin/notif
 
 # Verify
-tno --version
+notif --version
 ```
 
-On first run, macOS will prompt for notification permission. Grant it in System Settings > Notifications > Tno.
+On first run, macOS will prompt for notification permission. Grant it in System Settings > Notifications > Notif.
 
-To make notifications stay until dismissed: System Settings > Notifications > Tno > Alert style > Alerts.
+To make notifications stay until dismissed: System Settings > Notifications > Notif > Alert style > Alerts.
 
 ## Usage
 
 ```
-tno --message <text> [options]
-tno --remove <groupID|ALL>
-tno --list <groupID|ALL>
-echo "msg" | tno [options]
+notif --message <text> [options]
+notif --remove <groupID|ALL>
+notif --list <groupID|ALL>
+echo "msg" | notif [options]
 ```
 
 ### Options
@@ -64,21 +64,21 @@ echo "msg" | tno [options]
 
 ```bash
 # Basic notification
-tno --message "Build done" --title "CI" --sound default
+notif --message "Build done" --title "CI" --sound default
 
 # Pipe output directly
-make build 2>&1 | tail -1 | tno --title "Make"
+make build 2>&1 | tail -1 | notif --title "Make"
 
 # Group notifications so only the latest shows
-tno --group myapp --message "Step 1 complete"
-tno --group myapp --message "Step 2 complete"  # replaces step 1
+notif --group myapp --message "Step 1 complete"
+notif --group myapp --message "Step 2 complete"  # replaces step 1
 
 # Flash the terminal window when a long job finishes
-sleep 60 && tno --message "Done" --terminal-alert
+sleep 60 && notif --message "Done" --terminal-alert
 
 # List and remove notifications
-tno --list ALL
-tno --remove ALL
+notif --list ALL
+notif --remove ALL
 ```
 
 ## Building from source
@@ -86,7 +86,7 @@ tno --remove ALL
 Requires Xcode Command Line Tools.
 
 ```bash
-git clone https://github.com/cspenn/tno
+git clone https://github.com/devsunb/tno
 cd tno
 
 # Build and bundle (release)
@@ -102,6 +102,6 @@ The release binary is ~160KB with no external dependencies.
 
 MIT. See [LICENSE.md](LICENSE.md).
 
-Copyright (c) 2012-2026 tno contributors.
+Copyright (c) 2012-2026 notif contributors.
 
 `Terminal.icns` is a custom icon generated from `icon-source.svg`.

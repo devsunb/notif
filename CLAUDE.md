@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-tno is a macOS command-line tool to send User Notifications. It is a pure Swift rewrite (v3) of the original terminal-notifier. It is packaged as a macOS `.app` bundle because `UNUserNotificationCenter` requires one.
+notif is a macOS command-line tool to send User Notifications. It is a pure Swift rewrite (v3) of the original terminal-notifier. It is packaged as a macOS `.app` bundle because `UNUserNotificationCenter` requires one.
 
 The project uses Swift Package Manager (SPM) with no external dependencies. The release binary is ~160KB.
 
@@ -21,14 +21,14 @@ swift build -c release
 ./scripts/build-bundle.sh
 
 # Test the built app
-./Tno.app/Contents/MacOS/tno --message "Hello" --title "Test"
+./Notif.app/Contents/MacOS/notif --message "Hello" --title "Test"
 ```
 
 The build script (`scripts/build-bundle.sh`) runs `swift build -c release`, creates the `.app` bundle structure, copies `Resources/Info.plist` and `Terminal.icns`, and ad-hoc signs the bundle. Set `SIGN_IDENTITY` to use a real certificate.
 
 ## Architecture
 
-Three Swift source files in `Sources/TnoApp/`:
+Three Swift source files in `Sources/NotifApp/`:
 
 - **`main.swift`** -- Entry point. Creates `NSApplication` and `AppDelegate`, then calls `app.run()`. Uses `main.swift` (not `@main`) so the delegate can be set before the run loop starts.
 
@@ -87,10 +87,10 @@ Three Swift source files in `Sources/TnoApp/`:
 ## Project Structure
 
 ```
-Sources/TnoApp/                # Swift source (3 files)
+Sources/NotifApp/                # Swift source (3 files)
 Resources/                     # Info.plist
 scripts/                       # build-bundle.sh
-Tests/TnoTests/                # Unit tests (swift test)
+Tests/NotifTests/                # Unit tests (swift test)
 docs/                          # Documentation
 archive/                       # Archived original Obj-C and Ruby code
 Package.swift                  # SPM manifest

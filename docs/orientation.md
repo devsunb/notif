@@ -1,8 +1,8 @@
 # Project Orientation
 
 ## Folder Structure
-- /Sources/ - Swift source code (TnoApp)
-- /Tests/ - Test files (TnoTests)
+- /Sources/ - Swift source code (NotifApp)
+- /Tests/ - Test files (NotifTests)
 - /Resources/ - App resources (Info.plist)
 - /scripts/ - Build automation (build-bundle.sh)
 - /docs/ - Documentation and reference materials

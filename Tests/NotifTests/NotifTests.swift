@@ -1,8 +1,8 @@
 import AppKit
 import XCTest
-@testable import TnoApp
+@testable import NotifApp
 
-final class TnoTests: XCTestCase {
+final class NotifTests: XCTestCase {
 
     private func file(_ name: String, _ text: String) throws -> String {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

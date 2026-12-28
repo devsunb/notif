@@ -4,4 +4,4 @@ set -Eeuo pipefail
 
 swift build -c release
 ./scripts/build-bundle.sh
-rsync -av --delete ./Tno.app/ /Applications/Tno.app/
+rsync -av --delete ./Notif.app/ /Applications/Notif.app/

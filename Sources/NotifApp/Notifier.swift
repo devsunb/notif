@@ -217,7 +217,7 @@ enum NotificationImage {
             throw NotifierError.badImage(path)
         }
         let file = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tno-\(UUID().uuidString).png")
+            .appendingPathComponent("notif-\(UUID().uuidString).png")
         try png.write(to: file)
         return file
     }
@@ -286,8 +286,8 @@ enum TerminalAlert {
     }
 
     private static func emitOSC99(title: String, body: String) {
-        print("\u{1B}]99;i=tno:p=title;\(title)\u{1B}\\", terminator: "")
-        print("\u{1B}]99;i=tno:p=body;\(body)\u{1B}\\", terminator: "")
+        print("\u{1B}]99;i=notif:p=title;\(title)\u{1B}\\", terminator: "")
+        print("\u{1B}]99;i=notif:p=body;\(body)\u{1B}\\", terminator: "")
         fflush(stdout)
     }
 
@@ -370,7 +370,7 @@ struct NotifierArgs {
                 i += 1; guard i < args.count else { missing(arg) }
                 opts.terminalAlertColor = args[i]
             default:
-                fputs("tno: unknown option '\(arg)'\n", stderr)
+                fputs("notif: unknown option '\(arg)'\n", stderr)
                 fputs("Run with --help for usage.\n", stderr)
                 exit(1)
             }
@@ -382,14 +382,14 @@ struct NotifierArgs {
     static func printHelp() {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "3.0.0"
         print("""
-        tno \(v)
+        notif \(v)
         Send macOS User Notifications from the command line.
 
         USAGE
-          tno --message <text> [options]
-          tno --remove <groupID|ALL>
-          tno --list <groupID|ALL>
-          echo "msg" | tno [options]
+          notif --message <text> [options]
+          notif --remove <groupID|ALL>
+          notif --list <groupID|ALL>
+          echo "msg" | notif [options]
 
         CONTENT
           --message <text>           The notification body (required unless piped, --remove, or --list)
@@ -422,16 +422,16 @@ struct NotifierArgs {
           1   Error (missing args, permission denied, delivery failed)
 
         EXAMPLES
-          tno --message "Build done" --title "CI" --sound default
-          tno --group myapp --message "Task complete"
-          tno --remove ALL
-          tno --list ALL
-          echo "Done" | tno --title "Pipeline"
+          notif --message "Build done" --title "CI" --sound default
+          notif --group myapp --message "Task complete"
+          notif --remove ALL
+          notif --list ALL
+          echo "Done" | notif --title "Pipeline"
         """)
     }
 
     private static func missing(_ flag: String) -> Never {
-        fputs("tno: \(flag) requires a value\n", stderr)
+        fputs("notif: \(flag) requires a value\n", stderr)
         exit(1)
     }
 }
@@ -467,10 +467,10 @@ enum MainFlow {
         do {
             try await execute(options: options)
         } catch let error as NotifierError {
-            fputs("tno: \(error.localizedDescription)\n", stderr)
+            fputs("notif: \(error.localizedDescription)\n", stderr)
             exit(1)
         } catch {
-            fputs("tno: \(error.localizedDescription)\n", stderr)
+            fputs("notif: \(error.localizedDescription)\n", stderr)
             exit(1)
         }
     }

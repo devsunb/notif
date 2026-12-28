@@ -51,12 +51,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 try process.run()
                 process.waitUntilExit()
                 if process.terminationStatus != 0 {
-                    fputs("tno: command exited with status \(process.terminationStatus)\n", stderr)
+                    fputs("notif: command exited with status \(process.terminationStatus)\n", stderr)
                     completionHandler()
                     exit(process.terminationStatus)
                 }
             } catch {
-                fputs("tno: failed to execute command: \(error.localizedDescription)\n", stderr)
+                fputs("notif: failed to execute command: \(error.localizedDescription)\n", stderr)
                 completionHandler()
                 exit(1)
             }
@@ -64,7 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
         if let bundleID = userInfo["activate"] as? String {
             guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
-                fputs("tno: application not found for bundle ID: \(bundleID)\n", stderr)
+                fputs("notif: application not found for bundle ID: \(bundleID)\n", stderr)
                 completionHandler()
                 exit(1)
             }
@@ -73,7 +73,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 configuration: NSWorkspace.OpenConfiguration()
             ) { _, error in
                 if let error = error {
-                    fputs("tno: failed to activate \(bundleID): \(error.localizedDescription)\n", stderr)
+                    fputs("notif: failed to activate \(bundleID): \(error.localizedDescription)\n", stderr)
                 }
                 completionHandler()
                 exit(error == nil ? 0 : 1)

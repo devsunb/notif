@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # build-bundle.sh
-# Builds Tno.app from the SPM-compiled binary.
+# Builds Notif.app from the SPM-compiled binary.
 # Usage: ./scripts/build-bundle.sh [--configuration release|debug]
 #
-# Output: Tno.app in the project root (or $OUTPUT_DIR if set)
+# Output: Notif.app in the project root (or $OUTPUT_DIR if set)
 
 set -euo pipefail
 
@@ -18,7 +18,7 @@ echo "▶ Building Swift package ($CONFIGURATION)..."
 cd "$PROJECT_ROOT"
 swift build -c "$CONFIGURATION"
 
-BINARY_PATH="$PROJECT_ROOT/.build/$CONFIGURATION/tno"
+BINARY_PATH="$PROJECT_ROOT/.build/$CONFIGURATION/notif"
 if [ ! -f "$BINARY_PATH" ]; then
     echo "✗ Binary not found at $BINARY_PATH"
     exit 1
@@ -26,7 +26,7 @@ fi
 
 # ─── Bundle structure ────────────────────────────────────────────────────────
 
-APP_BUNDLE="$OUTPUT_DIR/Tno.app"
+APP_BUNDLE="$OUTPUT_DIR/Notif.app"
 MACOS_DIR="$APP_BUNDLE/Contents/MacOS"
 RESOURCES_DIR="$APP_BUNDLE/Contents/Resources"
 
@@ -36,8 +36,8 @@ mkdir -p "$MACOS_DIR"
 mkdir -p "$RESOURCES_DIR"
 
 # Copy binary
-cp "$BINARY_PATH" "$MACOS_DIR/tno"
-chmod +x "$MACOS_DIR/tno"
+cp "$BINARY_PATH" "$MACOS_DIR/notif"
+chmod +x "$MACOS_DIR/notif"
 
 # Copy Info.plist
 cp "$PROJECT_ROOT/Resources/Info.plist" "$APP_BUNDLE/Contents/Info.plist"
@@ -67,4 +67,4 @@ codesign --force \
 echo "✓ Built: $APP_BUNDLE"
 echo ""
 echo "Test with:"
-echo "  $APP_BUNDLE/Contents/MacOS/tno --message 'Hello' --title 'Test'"
+echo "  $APP_BUNDLE/Contents/MacOS/notif --message 'Hello' --title 'Test'"

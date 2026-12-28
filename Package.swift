@@ -2,20 +2,20 @@
 import PackageDescription
 
 let package = Package(
-    name: "tno",
+    name: "notif",
     platforms: [.macOS(.v10_15)],
     products: [
-        .executable(name: "tno", targets: ["TnoApp"])
+        .executable(name: "notif", targets: ["NotifApp"])
     ],
     targets: [
         .executableTarget(
-            name: "TnoApp",
-            path: "Sources/TnoApp"
+            name: "NotifApp",
+            path: "Sources/NotifApp"
         ),
         .testTarget(
-            name: "TnoTests",
-            dependencies: ["TnoApp"],
-            path: "Tests/TnoTests"
+            name: "NotifTests",
+            dependencies: ["NotifApp"],
+            path: "Tests/NotifTests"
         )
     ]
 )
