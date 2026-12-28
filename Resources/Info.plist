@@ -7,7 +7,7 @@
 	<key>CFBundleExecutable</key>
 	<string>notif</string>
 	<key>CFBundleIconFile</key>
-	<string>Terminal</string>
+	<string>Notif</string>
 	<key>CFBundleIdentifier</key>
 	<string>dev.sunb.notif</string>
 	<key>CFBundleInfoDictionaryVersion</key>

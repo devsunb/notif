@@ -52,9 +52,9 @@ if [ -n "${VERSION:-}" ]; then
 fi
 
 # Copy icon (if present)
-ICNS="$PROJECT_ROOT/Terminal.icns"
+ICNS="$PROJECT_ROOT/Notif.icns"
 if [ -f "$ICNS" ]; then
-    cp "$ICNS" "$RESOURCES_DIR/Terminal.icns"
+    cp "$ICNS" "$RESOURCES_DIR/Notif.icns"
 fi
 
 # ─── Code signing ────────────────────────────────────────────────────────────

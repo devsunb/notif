@@ -110,4 +110,4 @@ MIT. See [LICENSE.md](LICENSE.md).
 
 notif started from Christopher Penn's [terminal-notifier-next](https://github.com/cspenn/terminal-notifier-next), a Swift rewrite of [terminal-notifier](https://github.com/julienXX/terminal-notifier) by Eloy Durán and Julien Blanchard.
 
-`Terminal.icns` is a custom icon generated from `icon-source.svg`.
+`Notif.icns` is generated from `icon-source.svg`.

@@ -24,7 +24,7 @@ swift build -c release
 ./Notif.app/Contents/MacOS/notif --message "Hello" --title "Test"
 ```
 
-The build script (`scripts/build-bundle.sh`) runs `swift build -c release`, creates the `.app` bundle structure, copies `Resources/Info.plist` and `Terminal.icns`, and ad-hoc signs the bundle. Set `SIGN_IDENTITY` to use a real certificate.
+The build script (`scripts/build-bundle.sh`) runs `swift build -c release`, creates the `.app` bundle structure, copies `Resources/Info.plist` and `Notif.icns`, and ad-hoc signs the bundle. Set `SIGN_IDENTITY` to use a real certificate.
 
 ## Architecture
 

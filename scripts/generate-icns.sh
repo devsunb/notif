@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # generate-icns.sh
-# Converts icon-source.svg → Terminal.icns via PNG intermediates.
+# Converts icon-source.svg → Notif.icns via PNG intermediates.
 # Requires: rsvg-convert (from librsvg, install via: brew install librsvg)
 #
 # Usage: ./scripts/generate-icns.sh
@@ -10,8 +10,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 SVG="$PROJECT_ROOT/icon-source.svg"
-ICONSET="$PROJECT_ROOT/Terminal.iconset"
-ICNS="$PROJECT_ROOT/Terminal.icns"
+ICONSET="$PROJECT_ROOT/Notif.iconset"
+ICNS="$PROJECT_ROOT/Notif.icns"
 
 if [ ! -f "$SVG" ]; then
     echo "✗ SVG not found at $SVG"
