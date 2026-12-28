@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     /// What to do, or nil when macOS opened the app for a click on a notification
     private let options: NotifierArgs?
+    private var focusWindow: NSWindow?
 
     init(options: NotifierArgs?) {
         self.options = options
@@ -49,6 +50,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         withCompletionHandler completionHandler: @escaping @Sendable () -> Void
     ) {
         let userInfo = response.notification.request.content.userInfo
+        guard options == nil else {
+            perform(userInfo, completionHandler)
+            return
+        }
+        // Notification Center closes only when it loses focus, and the command may not move it.
+        // macOS lets an app opened in the background become active only if it has a window, and
+        // the command blocks this thread, so it waits until the app is active.
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 1, height: 1), styleMask: .borderless,
+            backing: .buffered, defer: false)
+        window.alphaValue = 0.01
+        window.makeKeyAndOrderFront(nil)
+        focusWindow = window
+        NSApp.activate(ignoringOtherApps: true)
+        whenActive(tries: 30) { self.perform(userInfo, completionHandler) }
+    }
+
+    private func whenActive(tries: Int, _ then: @escaping () -> Void) {
+        if NSApp.isActive || tries == 0 {
+            then()
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) {
+            self.whenActive(tries: tries - 1, then)
+        }
+    }
+
+    private func perform(
+        _ userInfo: [AnyHashable: Any], _ completionHandler: @escaping @Sendable () -> Void
+    ) {
 
         if let command = userInfo["execute"] as? String {
             let process = Process()
