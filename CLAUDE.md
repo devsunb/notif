@@ -28,11 +28,13 @@ The build script (`scripts/build-bundle.sh`) runs `swift build -c release`, crea
 
 ## Architecture
 
-Three Swift source files in `Sources/NotifApp/`:
+Four Swift source files in `Sources/NotifApp/`:
 
 - **`main.swift`** -- Entry point. Creates `NSApplication` and `AppDelegate`, then calls `app.run()`. Uses `main.swift` (not `@main`) so the delegate can be set before the run loop starts.
 
-- **`AppDelegate.swift`** -- `NSApplicationDelegate` + `UNUserNotificationCenterDelegate`. Hides the app from the Dock (`.accessory` activation policy), registers itself as the notification center delegate, and launches `MainFlow.run()` in a `Task`. Also handles notification click actions (`--activate`, `--execute`) via `didReceive` -- when launched with no CLI args (i.e. from a notification click), skips MainFlow and waits for the delegate callback.
+- **`AppDelegate.swift`** -- `NSApplicationDelegate` + `UNUserNotificationCenterDelegate`. Hides the app from the Dock (`.accessory` activation policy), registers itself as the notification center delegate, and launches `MainFlow.run()` in a `Task`. Also handles notification click actions (`--activate`, `--execute`) via `didReceive` -- when macOS opened the app for a click (no arguments and no text on stdin), skips MainFlow and waits for the delegate callback.
+
+- **`Command.swift`** -- Runs the command given to notif in notif's own process group and describes how it ended. This happens before `NSApplication` starts, because a click on any earlier notification goes to a running instance.
 
 - **`Notifier.swift`** -- All business logic, containing:
   - **`NotificationSpec`** / **`DeliveredItem`** -- Sendable model structs
@@ -67,7 +69,7 @@ Three Swift source files in `Sources/NotifApp/`:
 - **Three modes**: Deliver (default), Remove (`--remove`), List (`--list`)
 - **Notification delivery**: The Notifier actor delivers at once, then polls the delivered list until the notification is there; after 3 seconds without it, it fails with exit code 1
 - **Images**: `--image` is drawn into a PNG in the temporary directory, because attachments take neither SVG nor icns and the system moves the attached file
-- **Piped input**: If stdin is not a TTY and no `--message`/`--remove`/`--list` is given, stdin is read as the message body using `poll()` with zero timeout to avoid blocking
+- **Piped input**: If stdin is a pipe or a file and no `--message`/`--remove`/`--list`/command is given, all of it is read as the message body
 - **Group IDs**: Notifications with the same group ID replace each other; `ALL` targets all notifications for remove/list
 - **Sound names**: Listed in `/System/Library/Sounds`; use `default` for the system default sound
 - **Terminal flash**: `--terminal-alert` uses terminal-specific escape sequences to briefly flash the terminal background
@@ -87,7 +89,7 @@ Three Swift source files in `Sources/NotifApp/`:
 ## Project Structure
 
 ```
-Sources/NotifApp/                # Swift source (3 files)
+Sources/NotifApp/                # Swift source (4 files)
 Resources/                     # Info.plist
 scripts/                       # build-bundle.sh
 Tests/NotifTests/                # Unit tests (swift test)

@@ -309,7 +309,7 @@ enum TerminalAlert {
 
 struct NotifierArgs {
     var message: String? = nil
-    var title: String = "Terminal"
+    var title: String? = nil
     var subtitle: String? = nil
     var sound: String? = nil
     var group: String? = nil
@@ -320,6 +320,10 @@ struct NotifierArgs {
     var image: String? = nil
     var terminalAlert: Bool = false
     var terminalAlertColor: String = "red"
+    var time: Bool = false
+    var command: [String] = []
+    /// How the command ended, once it has run
+    var status: Int32 = 0
 
     static func parse(_ args: [String]) -> NotifierArgs {
         var opts = NotifierArgs()
@@ -364,12 +368,22 @@ struct NotifierArgs {
             case "--image":
                 i += 1; guard i < args.count else { missing(arg) }
                 opts.image = args[i]
+            case "--time":
+                opts.time = true
+            case "--":
+                opts.command = Array(args[(i + 1)...])
+                guard !opts.command.isEmpty else { missing(arg) }
+                return opts
             case "--terminal-alert":
                 opts.terminalAlert = true
             case "--terminal-alert-color":
                 i += 1; guard i < args.count else { missing(arg) }
                 opts.terminalAlertColor = args[i]
             default:
+                if !arg.hasPrefix("-") {
+                    opts.command = Array(args[i...])
+                    return opts
+                }
                 fputs("notif: unknown option '\(arg)'\n", stderr)
                 fputs("Run with --help for usage.\n", stderr)
                 exit(1)
@@ -390,13 +404,18 @@ struct NotifierArgs {
           notif --remove <groupID|ALL>
           notif --list <groupID|ALL>
           echo "msg" | notif [options]
+          notif [options] [--] <command> [arguments]
 
         CONTENT
           --message <text>           The notification body (required unless piped, --remove, or --list)
-          --title <text>             Title (default: Terminal)
+          --title <text>             Title (default: the command's name, or Terminal)
           --subtitle <text>          Subtitle
           --sound <name>             Sound name (e.g., Glass) or 'default'. See /System/Library/Sounds.
           --image <path>             Image shown on the right: an image file (SVG too) or an .app for its icon
+
+        COMMAND
+          Runs the command, notifies when it ends, and exits with its status. Options come first.
+          --time                     Add how long the command took
 
         GROUPING
           --group <id>               Notifications with the same ID replace each other
@@ -427,6 +446,7 @@ struct NotifierArgs {
           notif --remove ALL
           notif --list ALL
           echo "Done" | notif --title "Pipeline"
+          notif --time make test
         """)
     }
 
@@ -440,38 +460,57 @@ struct NotifierArgs {
 
 enum MainFlow {
 
-    static func run() async {
-        var args = Array(CommandLine.arguments.dropFirst())
-
-        // Inject piped stdin as --message if not already set.
-        // Skip when we already have a mode flag or a help/version flag.
-        if isatty(STDIN_FILENO) == 0,
-           !args.contains("--message"),
-           !args.contains("--remove"),
-           !args.contains("--list"),
-           !args.contains("--help"),
-           !args.contains("-h"),
-           !args.contains("--version") {
-            if let stdinMessage = readStdin() {
-                args += ["--message", stdinMessage]
+    /// Parses the arguments and runs the command, if one was given. This happens before the app
+    /// registers with macOS: a click on any earlier notification goes to a running instance, so
+    /// one that waited for a long command would get clicks that aren't its own.
+    static func prepare(_ args: [String]) -> NotifierArgs {
+        var options = NotifierArgs.parse(args)
+        if options.time && options.command.isEmpty {
+            fputs("notif: --time needs a command\n", stderr)
+            exit(1)
+        }
+        if !options.command.isEmpty {
+            guard options.remove == nil, options.list == nil else {
+                fputs("notif: --remove and --list don't take a command\n", stderr)
+                exit(1)
+            }
+            let start = DispatchTime.now().uptimeNanoseconds
+            do {
+                let outcome = try Command.run(options.command)
+                let seconds = Double(DispatchTime.now().uptimeNanoseconds - start) / 1e9
+                options.status = outcome.status
+                options.message = Command.message(
+                    options.message, outcome: outcome, seconds: options.time ? seconds : nil)
+                if options.title == nil {
+                    options.title = (options.command[0] as NSString).lastPathComponent
+                }
+            } catch let error as Command.SpawnError {
+                fputs("notif: \(options.command[0]): \(error.reason)\n", stderr)
+                exit(error.status)
+            } catch {
+                fputs("notif: \(error.localizedDescription)\n", stderr)
+                exit(1)
             }
         }
-
-        if args.isEmpty {
-            NotifierArgs.printHelp()
-            exit(1)
+        if options.message == nil, options.remove == nil, options.list == nil, stdinHasText() {
+            options.message = readStdin()
         }
+        return options
+    }
 
-        let options = NotifierArgs.parse(args)
+    /// Whether stdin is a pipe or a file. macOS gives /dev/null to an app it opens for a click.
+    static func stdinHasText() -> Bool {
+        var info = stat()
+        guard fstat(STDIN_FILENO, &info) == 0 else { return false }
+        return [S_IFIFO, S_IFREG, S_IFSOCK].contains(info.st_mode & S_IFMT)
+    }
 
+    static func run(_ options: NotifierArgs) async {
         do {
             try await execute(options: options)
-        } catch let error as NotifierError {
-            fputs("notif: \(error.localizedDescription)\n", stderr)
-            exit(1)
         } catch {
             fputs("notif: \(error.localizedDescription)\n", stderr)
-            exit(1)
+            exit(options.command.isEmpty ? 1 : options.status)
         }
     }
 
@@ -505,7 +544,7 @@ enum MainFlow {
 
         let spec = NotificationSpec(
             message: message,
-            title: options.title,
+            title: options.title ?? "Terminal",
             subtitle: options.subtitle,
             sound: options.sound,
             groupID: options.group,
@@ -516,7 +555,7 @@ enum MainFlow {
 
         try await notifier.requestAuthorization()
         try await notifier.deliver(spec)
-        exit(0)
+        exit(options.status)
     }
 
     // MARK: - Output helpers
@@ -554,16 +593,6 @@ enum MainFlow {
     }
 
     private static func readStdin() -> String? {
-        // Check if stdin has data ready RIGHT NOW using poll() with zero timeout.
-        // This avoids blocking on pipes whose write-end is still open but empty
-        // (the common case when invoked by a shell that keeps its own script pipe
-        // open). We also avoid reading past the piped content into the shell's
-        // remaining script by using readDataToEndOfFile() — which only returns
-        // when the write-end of the pipe is closed (i.e., the piping process, like
-        // echo or printf, has exited and given us a genuine EOF).
-        var pfd = pollfd(fd: STDIN_FILENO, events: Int16(POLLIN), revents: 0)
-        guard poll(&pfd, 1, 0) > 0 else { return nil }  // no data available right now
-
         let data = FileHandle.standardInput.readDataToEndOfFile()
         guard !data.isEmpty,
               let text = String(data: data, encoding: .utf8) else { return nil }

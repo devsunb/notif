@@ -9,7 +9,15 @@ import Cocoa
 // bundle identifier, and the delegate handles notification click callbacks
 // when the OS relaunches the app.
 
+private let arguments = Array(CommandLine.arguments.dropFirst())
+if arguments.isEmpty && isatty(STDIN_FILENO) != 0 {
+    NotifierArgs.printHelp()
+    exit(1)
+}
+private let options = arguments.isEmpty && !MainFlow.stdinHasText()
+    ? nil : MainFlow.prepare(arguments)
+
 private let app = NSApplication.shared
-private let delegate = AppDelegate()
+private let delegate = AppDelegate(options: options)
 app.delegate = delegate
 app.run()

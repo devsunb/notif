@@ -5,6 +5,13 @@ import UserNotifications
 /// Conforms to UNUserNotificationCenterDelegate directly — no separate delegate object needed.
 final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
 
+    /// What to do, or nil when macOS opened the app for a click on a notification
+    private let options: NotifierArgs?
+
+    init(options: NotifierArgs?) {
+        self.options = options
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Hide from Dock — this is a headless CLI tool
         NSApp.setActivationPolicy(.accessory)
@@ -12,12 +19,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         // Register self as delegate before any callbacks fire
         UNUserNotificationCenter.current().delegate = self
 
-        // If launched with no CLI args (e.g. from a notification click), wait for
-        // the didReceive callback instead of running MainFlow.
-        guard CommandLine.arguments.count > 1 else { return }
+        // Opened for a click: didReceive does the work
+        guard let options else { return }
 
-        // Start the main async flow
-        Task { await MainFlow.run() }
+        Task { await MainFlow.run(options) }
+    }
+
+    /// A click can also reach an instance that is busy with its own arguments, which then goes on.
+    private func finish(_ status: Int32, _ completionHandler: () -> Void) {
+        completionHandler()
+        if options == nil { exit(status) }
     }
 
     // MARK: - UNUserNotificationCenterDelegate
@@ -52,21 +63,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 process.waitUntilExit()
                 if process.terminationStatus != 0 {
                     fputs("notif: command exited with status \(process.terminationStatus)\n", stderr)
-                    completionHandler()
-                    exit(process.terminationStatus)
+                    finish(process.terminationStatus, completionHandler)
+                    return
                 }
             } catch {
                 fputs("notif: failed to execute command: \(error.localizedDescription)\n", stderr)
-                completionHandler()
-                exit(1)
+                finish(1, completionHandler)
+                return
             }
         }
 
         if let bundleID = userInfo["activate"] as? String {
             guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
                 fputs("notif: application not found for bundle ID: \(bundleID)\n", stderr)
-                completionHandler()
-                exit(1)
+                finish(1, completionHandler)
+                return
             }
             NSWorkspace.shared.openApplication(
                 at: url,
@@ -75,13 +86,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 if let error = error {
                     fputs("notif: failed to activate \(bundleID): \(error.localizedDescription)\n", stderr)
                 }
-                completionHandler()
-                exit(error == nil ? 0 : 1)
+                self.finish(error == nil ? 0 : 1, completionHandler)
             }
             return
         }
 
-        completionHandler()
-        exit(0)
+        finish(0, completionHandler)
     }
 }

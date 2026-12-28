@@ -36,6 +36,7 @@ notif --message <text> [options]
 notif --remove <groupID|ALL>
 notif --list <groupID|ALL>
 echo "msg" | notif [options]
+notif [options] [--] <command> [arguments]
 ```
 
 ### Options
@@ -43,7 +44,8 @@ echo "msg" | notif [options]
 | Flag | Description |
 |------|-------------|
 | `--message <text>` | Notification body (required unless piped, `--remove`, or `--list`) |
-| `--title <text>` | Title (default: Terminal) |
+| `--title <text>` | Title (default: the command's name, or Terminal) |
+| `--time` | Add how long the command took |
 | `--subtitle <text>` | Subtitle |
 | `--sound <name>` | Sound name (e.g. `Glass`) or `default`. See `/System/Library/Sounds`. |
 | `--image <path>` | Image shown on the right: an image file (SVG too) or an `.app` for its icon |
@@ -55,7 +57,13 @@ echo "msg" | notif [options]
 | `--version` | Print version |
 | `--help`, `-h` | Show help |
 
+### Running a command
+
+`notif make test` runs the command, sends a notification when it ends, and exits with its status. Options for notif come before the command; use `--` if the command starts with a dash. A failure is put in front of the message, such as `Failed (exit 2)`.
+
 ### Exit codes
+
+With a command, its exit status, or 127 if it was not found and 126 if it could not run. Otherwise:
 
 - `0` -- success
 - `1` -- error (missing args, permission denied, unreadable image, or the notification did not reach Notification Center in 3 seconds)
@@ -65,6 +73,9 @@ echo "msg" | notif [options]
 ```bash
 # Basic notification
 notif --message "Build done" --title "CI" --sound default
+
+# Run a command and say how long it took
+notif --time make test
 
 # Pipe output directly
 make build 2>&1 | tail -1 | notif --title "Make"
