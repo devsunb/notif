@@ -7,23 +7,10 @@ Requires macOS 12+. Packaged as a `.app` bundle because the notification API req
 ## Installation
 
 ```bash
-# Build the app bundle
-./scripts/build-bundle.sh
-
-# Move to Applications
-mv Notif.app /Applications/
-
-# Symlink the binary onto your PATH
-sudo ln -sf \
-  /Applications/Notif.app/Contents/MacOS/notif \
-  /usr/local/bin/notif
-
-# On Apple Silicon Macs using Homebrew's prefix:
-# sudo ln -sf ... /opt/homebrew/bin/notif
-
-# Verify
-notif --version
+brew install --cask devsunb/tap/notif
 ```
+
+Or download `Notif.app` from the [releases](https://github.com/devsunb/notif/releases), move it to `/Applications`, and call `/Applications/Notif.app/Contents/MacOS/notif`.
 
 On first run, macOS will prompt for notification permission. Grant it in System Settings > Notifications > Notif.
 
@@ -98,8 +85,8 @@ notif --remove ALL
 Requires Xcode Command Line Tools.
 
 ```bash
-git clone https://github.com/devsunb/tno
-cd tno
+git clone https://github.com/devsunb/notif
+cd notif
 
 # Build and bundle (release)
 ./scripts/build-bundle.sh
@@ -116,12 +103,11 @@ PROVISIONING_PROFILE=path/to/profile.provisionprofile \
 ./scripts/build-bundle.sh
 ```
 
-The release binary is ~160KB with no external dependencies.
 
 ## License
 
 MIT. See [LICENSE.md](LICENSE.md).
 
-Copyright (c) 2012-2026 notif contributors.
+notif started from Christopher Penn's [terminal-notifier-next](https://github.com/cspenn/terminal-notifier-next), a Swift rewrite of [terminal-notifier](https://github.com/julienXX/terminal-notifier) by Eloy Durán and Julien Blanchard.
 
 `Terminal.icns` is a custom icon generated from `icon-source.svg`.

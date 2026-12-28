@@ -1,0 +1,25 @@
+cask "notif" do
+  version "@VERSION@"
+  sha256 "@SHA256@"
+
+  url "https://github.com/devsunb/notif/releases/download/v#{version}/Notif-#{version}.zip"
+  name "Notif"
+  desc "Send, list and remove notifications from the command-line"
+  homepage "https://github.com/devsunb/notif"
+
+  livecheck do
+    url :url
+    strategy :github_latest
+  end
+
+  depends_on macos: :@MACOS@
+
+  app "Notif.app"
+  binary "#{appdir}/Notif.app/Contents/MacOS/notif"
+
+  zap trash: "~/Library/Preferences/dev.sunb.notif.plist"
+
+  caveats <<~EOS
+    macOS asks for permission the first time notif sends a notification.
+  EOS
+end

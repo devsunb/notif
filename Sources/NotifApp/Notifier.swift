@@ -383,7 +383,7 @@ struct NotifierArgs {
                 printHelp()
                 exit(0)
             case "--version":
-                let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "3.0.0"
+                let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown"
                 print(v)
                 exit(0)
             case "--message":
@@ -445,7 +445,7 @@ struct NotifierArgs {
     }
 
     static func printHelp() {
-        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "3.0.0"
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown"
         print("""
         notif \(v)
         Send macOS User Notifications from the command line.

@@ -9,6 +9,16 @@ import Cocoa
 // bundle identifier, and the delegate handles notification click callbacks
 // when the OS relaunches the app.
 
+// Called through a symlink, as Homebrew installs it, the process doesn't belong to the app's bundle
+if Bundle.main.bundleIdentifier == nil, let called = Bundle.main.executablePath,
+   let real = realpath(called, nil) {
+    if String(cString: real) != called {
+        var arguments = CommandLine.arguments.map { strdup($0) } + [nil]
+        execv(real, &arguments)
+    }
+    free(real)
+}
+
 private let arguments = Array(CommandLine.arguments.dropFirst())
 if arguments.isEmpty && isatty(STDIN_FILENO) != 0 {
     NotifierArgs.printHelp()

@@ -16,9 +16,14 @@ OUTPUT_DIR="${OUTPUT_DIR:-$PROJECT_ROOT}"
 
 echo "▶ Building Swift package ($CONFIGURATION)..."
 cd "$PROJECT_ROOT"
-swift build -c "$CONFIGURATION"
+# UNIVERSAL=1 builds for Intel Macs too
+BUILD_FLAGS=(-c "$CONFIGURATION")
+if [ "${UNIVERSAL:-0}" = 1 ]; then
+    BUILD_FLAGS+=(--arch arm64 --arch x86_64)
+fi
+swift build "${BUILD_FLAGS[@]}"
 
-BINARY_PATH="$PROJECT_ROOT/.build/$CONFIGURATION/notif"
+BINARY_PATH="$(swift build "${BUILD_FLAGS[@]}" --show-bin-path)/notif"
 if [ ! -f "$BINARY_PATH" ]; then
     echo "✗ Binary not found at $BINARY_PATH"
     exit 1
@@ -41,6 +46,10 @@ chmod +x "$MACOS_DIR/notif"
 
 # Copy Info.plist
 cp "$PROJECT_ROOT/Resources/Info.plist" "$APP_BUNDLE/Contents/Info.plist"
+if [ -n "${VERSION:-}" ]; then
+    plutil -replace CFBundleShortVersionString -string "$VERSION" "$APP_BUNDLE/Contents/Info.plist"
+    plutil -replace CFBundleVersion -string "$(git rev-list --count HEAD)" "$APP_BUNDLE/Contents/Info.plist"
+fi
 
 # Copy icon (if present)
 ICNS="$PROJECT_ROOT/Terminal.icns"
@@ -57,7 +66,7 @@ SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 echo "▶ Signing with identity: $SIGN_IDENTITY"
 SIGN_FLAGS=()
 if [ "$SIGN_IDENTITY" != "-" ]; then
-    SIGN_FLAGS=(--options runtime)
+    SIGN_FLAGS=(--options runtime --timestamp)
 fi
 
 # --icon needs the Communication Notifications entitlement. macOS doesn't launch an app that claims it
