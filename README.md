@@ -38,6 +38,8 @@ notif [options] [--] <command> [arguments]
 | `--icon <path>` | Image shown on the left in place of the app's icon, which moves to its corner. Takes what `--image` takes. The subtitle becomes the first line of the message. |
 | `--image <path>` | Image shown on the right: an image file (SVG too) or an `.app` for its icon |
 | `--group <id>` | Notifications with the same ID replace each other |
+| `--activate <bundleID>` | On a click, bring the app with this bundle ID to the front, opening it if needed |
+| `--execute <command>` | On a click, run this command with `/bin/sh`. With `--activate`, the app opens after the command succeeds. |
 | `--remove <id\|ALL>` | Remove delivered notification(s) |
 | `--list <id\|ALL>` | List delivered notifications as JSON |
 | `--terminal-alert` | Flash the calling terminal window |
@@ -71,6 +73,10 @@ make build 2>&1 | tail -1 | notif --title "Make"
 # Group notifications so only the latest shows
 notif --group myapp --message "Step 1 complete"
 notif --group myapp --message "Step 2 complete"  # replaces step 1
+
+# Open an app or run a command when the notification is clicked
+notif --message "Build done" --activate com.apple.Terminal
+notif --message "Report ready" --execute "open ~/report.html"
 
 # Flash the terminal window when a long job finishes
 sleep 60 && notif --message "Done" --terminal-alert
